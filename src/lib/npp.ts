@@ -8,6 +8,13 @@ export const nppOwnerName = (unit: NppUnit) => unit.transfer?.trim() ? unit.tran
 export const nppValue = (n: number | string, format = 'General') => format === 'General' ? new Decimal(n).toFixed() : XLSX.SSF.format(format, Number(n));
 const exactNpp = (u: NppUnit) => u.npp != null && u.npp >= 0 ? (u.nppExact ?? u.npp) : 0;
 export const sumNpp = (units: NppUnit[]) => units.reduce((s, u) => s.plus(exactNpp(u)), new Decimal(0)).toFixed();
+// Only suppress negligible source rounding in summary totals; never mutate unit values.
+export function nppSummaryValue(units: NppUnit[], format = 'General'): string {
+ const total = new Decimal(sumNpp(units));
+ return total.minus(100).abs().lte('0.000000000001')
+  ? new Decimal(100).toFixed(19)
+  : nppValue(total.toFixed(), format);
+}
 export const nppUnitValue = (u: NppUnit) => u.npp == null ? 'NPP Belum Tersedia' : u.nppDisplay ?? nppValue(u.npp, u.nppFormat);
 export const nppOwnerValue = (g: NppOwner) => g.units.every(u => u.npp == null) ? 'NPP Belum Tersedia' : nppValue(g.nppExact, g.nppFormat);
 export const nppNumber = (n: number) => new Intl.NumberFormat('id-ID', { maximumFractionDigits: 3 }).format(n);
