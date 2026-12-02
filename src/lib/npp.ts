@@ -1,12 +1,13 @@
 import * as XLSX from 'xlsx';
 import Decimal from 'decimal.js';
 Decimal.set({ precision: 40 });
-export interface NppUnit { row: number; unit: string; owner: string; area: number | null; tower: string; type: string; description: string; transfer: string; npp: number | null; nppFormat?: string; nppDisplay?: string; remark: string }
+export interface NppUnit { row: number; unit: string; owner: string; area: number | null; tower: string; type: string; description: string; transfer: string; npp: number | null; nppExact?: string; nppFormat?: string; nppDisplay?: string; remark: string }
 export interface NppOwner { key: string; name: string; units: NppUnit[]; area: number; npp: number; nppExact: string; nppFormat?: string }
 export const normalizeOwner = (s: string) => s.trim().replace(/\s+/g, ' ').toLocaleUpperCase('id-ID');
 export const nppOwnerName = (unit: NppUnit) => unit.transfer?.trim() ? unit.transfer : unit.owner;
 export const nppValue = (n: number | string, format = 'General') => format === 'General' ? new Decimal(n).toFixed() : XLSX.SSF.format(format, Number(n));
-export const sumNpp = (units: NppUnit[]) => units.reduce((s, u) => s.plus(u.npp != null && u.npp >= 0 ? u.npp : 0), new Decimal(0)).toFixed();
+const exactNpp = (u: NppUnit) => u.npp != null && u.npp >= 0 ? (u.nppExact ?? u.npp) : 0;
+export const sumNpp = (units: NppUnit[]) => units.reduce((s, u) => s.plus(exactNpp(u)), new Decimal(0)).toFixed();
 export const nppUnitValue = (u: NppUnit) => u.npp == null ? 'NPP Belum Tersedia' : u.nppDisplay ?? nppValue(u.npp, u.nppFormat);
 export const nppOwnerValue = (g: NppOwner) => g.units.every(u => u.npp == null) ? 'NPP Belum Tersedia' : nppValue(g.nppExact, g.nppFormat);
 export const nppNumber = (n: number) => new Intl.NumberFormat('id-ID', { maximumFractionDigits: 3 }).format(n);
@@ -20,20 +21,23 @@ export function parseNpp(buffer: ArrayBuffer): NppUnit[] {
  const header = rows[headerIndex].map(v => String(v).trim().toUpperCase());
  const required = ['NO. UNIT','NAMA PEMILIK','M2','TOWER','TYPE','KETERANGAN','BALIK NAMA','NPP','REMARK UNIT KURATOR/KAGUM'];
  if (required.some(k => !header.includes(k))) throw new Error('Kolom wajib tidak lengkap: ' + required.filter(k => !header.includes(k)).join(', '));
- const numeric = (v: unknown): number | null => {
-  if (v == null || v === '') return null;
-  if (typeof v === 'number') return Number.isFinite(v) ? v : null;
-  let s = String(v).trim();
-  s = s.replace('%','').replace(/\s/g,'');
+  const exactNumeric = (v: unknown): string | undefined => {
+  if (v == null || v === '') return undefined;
+  if (typeof v === 'number') return Number.isFinite(v) ? String(v) : undefined;
+  let s = String(v).trim().replace('%','').replace(/\s/g,'');
   if (s.includes(',')) s = s.replace(/\./g,'').replace(',','.');
-  const n = Number(s); return Number.isFinite(n) ? n : null;
+  return Number.isFinite(Number(s)) ? s : undefined;
+ };
+ const numeric = (v: unknown): number | null => {
+  const exact = exactNumeric(v);
+  return exact === undefined ? null : Number(exact);
  };
  return rows.slice(headerIndex + 1).flatMap((r, i) => {
   const get = (k: string) => r[header.indexOf(k)]; const text = (k: string) => String(get(k) ?? '');
   const unit = text('NO. UNIT').trim();
    const cell = workbook.Sheets[sheetName][XLSX.utils.encode_cell({ r: headerIndex + i + 1, c: header.indexOf('NPP') })];
   if (!unit || /^(TOTAL|JUMLAH|GRAND TOTAL|SUBTOTAL)\b/i.test(unit)) return [];
-  return [{ row: headerIndex + i + 2, unit, owner: text('NAMA PEMILIK'), area: numeric(get('M2')), tower: text('TOWER').trim(), type: text('TYPE').trim().toLowerCase(), description: text('KETERANGAN'), transfer: text('BALIK NAMA'), npp: numeric(get('NPP')), nppFormat: cell?.z || 'General', nppDisplay: cell?.w || (get('NPP') == null ? undefined : String(get('NPP'))), remark: text('REMARK UNIT KURATOR/KAGUM') }];
+  return [{ row: headerIndex + i + 2, unit, owner: text('NAMA PEMILIK'), area: numeric(get('M2')), tower: text('TOWER').trim(), type: text('TYPE').trim().toLowerCase(), description: text('KETERANGAN'), transfer: text('BALIK NAMA'), npp: numeric(get('NPP')), nppExact: exactNumeric(get('NPP')), nppFormat: cell?.z || 'General', nppDisplay: cell?.w || (get('NPP') == null ? undefined : String(get('NPP'))), remark: text('REMARK UNIT KURATOR/KAGUM') }];
  });
 }
 export function validateNpp(rows: NppUnit[]) {
@@ -53,7 +57,7 @@ export function groupNpp(rows: NppUnit[], aliases: Record<string,string>): NppOw
  for (const r of rows) {
    const raw = normalizeOwner(nppOwnerName(r)); const name = aliases[raw] || raw || `PEMILIK BELUM DIISI — ${r.unit}`; const key = normalizeOwner(name);
   const group = groups.get(key) || {key,name,units:[],area:0,npp:0,nppExact:'0',nppFormat:r.nppFormat};
-  group.units.push(r); group.area += r.area != null && r.area >= 0 ? r.area : 0; group.nppExact = new Decimal(group.nppExact).plus(r.npp != null && r.npp >= 0 ? r.npp : 0).toFixed(); group.npp = Number(group.nppExact); if (group.nppFormat !== r.nppFormat) group.nppFormat = 'General'; groups.set(key,group);
+  group.units.push(r); group.area += r.area != null && r.area >= 0 ? r.area : 0; group.nppExact = new Decimal(group.nppExact).plus(exactNpp(r)).toFixed(); group.npp = Number(group.nppExact); if (group.nppFormat !== r.nppFormat) group.nppFormat = 'General'; groups.set(key,group);
  }
  return [...groups.values()];
 }

@@ -1,4 +1,5 @@
 # Roadmap
+- [x] Perbarui data aktif NPP dari PDF Perbaikan Data Nama 28 November 2026 (57 halaman): 2.479 unit unik, 2.093 pemilik, 0 temuan validasi; nama mengikuti PDF, format Detail tetap, dan penjumlahan memakai digit desimal sumber. Impor serta rekap/Detail SUSI SUPRIATIN terverifikasi melalui aplikasi; versi lama tetap tersimpan.
 - [x] Impor laporan November: 21 Keluhan, 7 Kartu Akses, 4 Izin Kerja/Fitting Out dan 2 Work Order baru; 9 barang unik sudah tercatat, 3 baris sumber duplikat dilewati. Pengguna mengonfirmasi seluruh tanggal November 2026; lima halaman layanan terverifikasi dengan akun Super Admin. Data lama tidak ditimpa.
 - [x] Rekonsiliasi Work Order A1933 sesuai pilihan pengguna mengikuti Excel: tanggal dan tanggal selesai 7 November 2026, status selesai; baca ulang database dan tampilan halaman dengan akun masuk terverifikasi, data pekerjaan lainnya tetap.
 - [x] Periksa rincian biaya paket Lovable, saldo, pemakaian Cloud/backend dan kebutuhan domain/layanan tambahan; nominal invoice pribadi dan provider/domain belum tersedia.
