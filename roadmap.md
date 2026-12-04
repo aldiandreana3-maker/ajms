@@ -1,4 +1,6 @@
 # Roadmap
+- [x] Cocokkan Excel UPDATE_DATA_TR_2026_1.xlsx dengan unit komersial NPP yang sudah ada; perbarui nama pemilik tanpa menambah unit atau mengubah angka NPP.
+- [ ] Penghapusan Kagum dari NPP menunggu pilihan pengguna: hapus baris unit atau kosongkan nama saja; jangan menghapus A/33 yang pemilik barunya HILYATI MANAN.
 - [x] Tampilan total NPP tepat 100 dengan 19 desimal untuk selisih pembulatan sangat kecil; 4 tes lulus, total 2.479 unit dan Detail SUSI SUPRIATIN terverifikasi dengan akun masuk tanpa perubahan nilai unit.
 - [x] Perbarui data aktif NPP dari PDF Perbaikan Data Nama 28 November 2026 (57 halaman): 2.479 unit unik, 2.093 pemilik, 0 temuan validasi; nama mengikuti PDF, format Detail tetap, dan penjumlahan memakai digit desimal sumber. Impor serta rekap/Detail SUSI SUPRIATIN terverifikasi melalui aplikasi; versi lama tetap tersimpan.
 - [x] Impor laporan November: 21 Keluhan, 7 Kartu Akses, 4 Izin Kerja/Fitting Out dan 2 Work Order baru; 9 barang unik sudah tercatat, 3 baris sumber duplikat dilewati. Pengguna mengonfirmasi seluruh tanggal November 2026; lima halaman layanan terverifikasi dengan akun Super Admin. Data lama tidak ditimpa.
