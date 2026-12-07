@@ -1,4 +1,5 @@
 # Roadmap
+- [ ] Ganti token perangkat Fonnte melalui formulir aman; menunggu token baru dari pengguna.
 - [x] Cocokkan Excel UPDATE_DATA_TR_2026_1.xlsx dengan unit komersial NPP yang sudah ada; perbarui nama pemilik tanpa menambah unit atau mengubah angka NPP.
 - [ ] Penghapusan Kagum dari NPP menunggu pilihan pengguna: hapus baris unit atau kosongkan nama saja; jangan menghapus A/33 yang pemilik barunya HILYATI MANAN.
 - [x] Tampilan total NPP tepat 100 dengan 19 desimal untuk selisih pembulatan sangat kecil; 4 tes lulus, total 2.479 unit dan Detail SUSI SUPRIATIN terverifikasi dengan akun masuk tanpa perubahan nilai unit.
