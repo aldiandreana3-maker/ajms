@@ -1,7 +1,7 @@
 # Roadmap
 - [x] Ganti token perangkat Fonnte melalui formulir aman; token baru tersimpan, belum diuji pengiriman.
 - [x] Cocokkan Excel UPDATE_DATA_TR_2026_1.xlsx dengan unit komersial NPP yang sudah ada; 11 nama berubah, seluruh 2.479 unit dan nilai lainnya tetap, Detail TRI DARMAYANTI terverifikasi (3 komersial + D0229).
-- [ ] Penghapusan Kagum dari NPP menunggu pilihan pengguna: hapus baris unit atau kosongkan nama saja; jangan menghapus A/33 yang pemilik barunya HILYATI MANAN.
+- [x] Hapus seluruh unit Kagum sesuai pilihan pengguna dan Excel: 47 unit yang ada di data aktif dihapus melalui versi baru, tersisa 2.428 unit; seluruh nilai unit lainnya tetap, A/33 HILYATI MANAN tetap. Pencarian Kagum/B/06 kosong dan Detail A/33 terverifikasi; total sumber setelah penghapusan 96.233000336985065110, tidak dipaksa 100. Versi lama tersimpan.
 - [x] Tampilan total NPP tepat 100 dengan 19 desimal untuk selisih pembulatan sangat kecil; 4 tes lulus, total 2.479 unit dan Detail SUSI SUPRIATIN terverifikasi dengan akun masuk tanpa perubahan nilai unit.
 - [x] Perbarui data aktif NPP dari PDF Perbaikan Data Nama 28 November 2026 (57 halaman): 2.479 unit unik, 2.093 pemilik, 0 temuan validasi; nama mengikuti PDF, format Detail tetap, dan penjumlahan memakai digit desimal sumber. Impor serta rekap/Detail SUSI SUPRIATIN terverifikasi melalui aplikasi; versi lama tetap tersimpan.
 - [x] Impor laporan November: 21 Keluhan, 7 Kartu Akses, 4 Izin Kerja/Fitting Out dan 2 Work Order baru; 9 barang unik sudah tercatat, 3 baris sumber duplikat dilewati. Pengguna mengonfirmasi seluruh tanggal November 2026; lima halaman layanan terverifikasi dengan akun Super Admin. Data lama tidak ditimpa.
