@@ -255,6 +255,8 @@ export function usePenghuniUpdateStats() {
         supabase.from("units").select("id", { count: "exact", head: true }),
         supabase.from("penghuni_updates").select("status"),
       ]);
+      if (units.error) throw units.error;
+      if (rows.error) throw rows.error;
       const list = (rows.data || []) as { status: string }[];
       const sudah = list.filter((r) => r.status === "sudah_diperbarui").length;
       const perlu = list.filter((r) => r.status === "perlu_diperbarui").length;

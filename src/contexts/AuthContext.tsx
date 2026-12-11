@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useRef, useState, ReactNode } fro
 import { User, Session } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import { useNavigate } from "react-router-dom";
+import { useQueryClient } from "@tanstack/react-query";
 
 type AppRole = "master_dev" | "super_admin" | "admin" | "staff" | "agent" | "penghuni" | "staff_tro" | "staff_finance" | "staff_hrd_ga" | "staff_engineering" | "staff_building_service" | "staff_outsourcing_cleaning" | "staff_outsourcing_security" | "staff_outsourcing_parkir" | "staff_wa_blast" | "staff_purchasing";
 
@@ -30,11 +31,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [role, setRole] = useState<AppRole | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const roleRequestRef = useRef<{ userId: string; promise: Promise<void> } | null>(null);
+  const queryClient = useQueryClient();
+  const previousUserRef = useRef<string | null | undefined>(undefined);
 
   useEffect(() => {
     // Set up auth state listener FIRST
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       (event, session) => {
+        const nextUser = session?.user.id ?? null;
+        if (previousUserRef.current !== nextUser) {
+          // Anonymous/previous-account empty results must not survive a new login.
+          queryClient.clear();
+          setRole(null);
+          setIsLoading(!!nextUser);
+          previousUserRef.current = nextUser;
+        }
         setSession(session);
         setUser(session?.user ?? null);
         

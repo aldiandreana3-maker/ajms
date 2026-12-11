@@ -1,95 +1,58 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-
-interface DashboardStats {
-  totalUnits: number;
-  activePenghuni: number;
-  commercialTenants: number;
-  accessCards: number;
-  totalKeluhan: number;
-  totalWorkOrders: number;
-  parkingSubscriptions: number;
-}
-
-const EMPTY_STATS: DashboardStats = {
-  totalUnits: 0,
-  activePenghuni: 0,
-  commercialTenants: 0,
-  accessCards: 0,
-  totalKeluhan: 0,
-  totalWorkOrders: 0,
-  parkingSubscriptions: 0,
-};
+import { useAuth } from "@/contexts/AuthContext";
+import { dashboardCounts, type DashboardStats } from "@/lib/dashboardCounts";
+import { fetchAllRows } from "@/lib/fetchAllRows";
 
 export function useDashboardStats() {
+  const { user, role, isStaff, isLoading } = useAuth();
   return useQuery({
-    queryKey: ["dashboard-stats"],
-    retry: 1,
-    staleTime: 60_000,
-    placeholderData: EMPTY_STATS,
+    queryKey: ["dashboard-stats", user?.id ?? "public", role],
+    enabled: !isLoading,
+    retry: 2,
+    staleTime: 30_000,
     queryFn: async (): Promise<DashboardStats> => {
-      // setiap query dibungkus agar 1 kegagalan tidak menggagalkan semuanya
-      const safe = async <T,>(p: PromiseLike<T>, fallback: T): Promise<T> => {
-        try {
-          return await p;
-        } catch (e) {
-          console.warn("dashboard query failed", e);
-          return fallback;
-        }
-      };
-      const emptyCount = { count: 0 } as { count: number | null };
-      const emptyRows = { data: [] as { unit_number: string | null }[] };
-      try {
+      // Public/global statistics return counts only, never private operational rows.
+      if (!user || isStaff) {
+        const { data, error } = await supabase.rpc("public_dashboard_counts");
+        if (error) throw error;
+        return dashboardCounts(data?.[0]);
+      }
 
-      const [
-        unitsResult,
-        commercialResult,
-        cardsResult,
-        keluhanResult,
-        workOrdersResult,
-        parkingResult,
-        // unit numbers untuk hitung penghuni aktif (unik per unit)
-        parkingUnits,
-        cardUnits,
-        workOrderUnits,
-        keluhanUnits,
-        commercialUnits,
-      ] = await Promise.all([
-        safe(supabase.from("units").select("id", { count: "exact", head: true }), emptyCount as any),
-        safe(supabase.from("commercial_tenants").select("id", { count: "exact", head: true }).eq("is_active", true), emptyCount as any),
-        safe(supabase.from("access_cards").select("id", { count: "exact", head: true }).eq("status", "active"), emptyCount as any),
-        safe(supabase.from("keluhan").select("id", { count: "exact", head: true }), emptyCount as any),
-        safe(supabase.from("work_orders").select("id", { count: "exact", head: true }), emptyCount as any),
-        safe(supabase.from("parking_subscriptions").select("id", { count: "exact", head: true }).eq("is_active", true), emptyCount as any),
-        safe(supabase.from("parking_subscriptions").select("unit_number").eq("is_active", true).limit(10000), emptyRows as any),
-        safe(supabase.from("access_cards").select("unit_number").limit(10000), emptyRows as any),
-        safe(supabase.from("work_orders").select("unit_number").limit(10000), emptyRows as any),
-        safe(supabase.from("keluhan").select("unit_number").limit(10000), emptyRows as any),
-        safe(supabase.from("commercial_tenants").select("unit_number").eq("is_active", true).limit(10000), emptyRows as any),
+      // Residents/agents retain the existing own-record RLS semantics.
+      const results = await Promise.all([
+        supabase.from("units").select("id", { count: "exact", head: true }),
+        supabase.from("commercial_tenants").select("id", { count: "exact", head: true }).eq("is_active", true),
+        supabase.from("access_cards").select("id", { count: "exact", head: true }).eq("status", "active"),
+        supabase.from("keluhan").select("id", { count: "exact", head: true }),
+        supabase.from("work_orders").select("id", { count: "exact", head: true }),
+        supabase.from("parking_subscriptions").select("id", { count: "exact", head: true }).eq("is_active", true),
       ]);
-
-      const unitSet = new Set<string>();
-      for (const res of [parkingUnits, cardUnits, workOrderUnits, keluhanUnits, commercialUnits]) {
-        for (const row of (res.data as { unit_number: string | null }[] | null) || []) {
-          const u = (row.unit_number || "").trim().toUpperCase();
-          if (u) unitSet.add(u);
+      for (const result of results) if (result.error) throw result.error;
+      const [parking, cards, workOrders, complaints, commercial] = await Promise.all([
+        fetchAllRows(supabase.from("parking_subscriptions").select("unit_number").eq("is_active", true)),
+        fetchAllRows(supabase.from("access_cards").select("unit_number")),
+        fetchAllRows(supabase.from("work_orders").select("unit_number")),
+        fetchAllRows(supabase.from("keluhan").select("unit_number")),
+        fetchAllRows(supabase.from("commercial_tenants").select("units(unit_number)").eq("is_active", true)),
+      ]);
+      const numbers = new Set<string>();
+      for (const rows of [parking.data, cards.data, workOrders.data, complaints.data]) {
+        for (const row of rows) {
+          const unit = row.unit_number?.trim().toUpperCase();
+          if (unit) numbers.add(unit);
         }
       }
-
-        return {
-          totalUnits: unitsResult.count || 0,
-          activePenghuni: unitSet.size,
-          commercialTenants: commercialResult.count || 0,
-          accessCards: cardsResult.count || 0,
-          totalKeluhan: keluhanResult.count || 0,
-          totalWorkOrders: workOrdersResult.count || 0,
-          parkingSubscriptions: parkingResult.count || 0,
-        };
-      } catch (e) {
-        console.warn("dashboard stats failed", e);
-        return EMPTY_STATS;
+      for (const row of commercial.data) {
+        const unit = row.units?.unit_number?.trim().toUpperCase();
+        if (unit) numbers.add(unit);
       }
+      return dashboardCounts({
+        total_units: results[0].count, active_penghuni: numbers.size,
+        commercial_tenants: results[1].count, access_cards: results[2].count,
+        total_keluhan: results[3].count, total_work_orders: results[4].count,
+        parking_subscriptions: results[5].count,
+      });
     },
-
   });
 }

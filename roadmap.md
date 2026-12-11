@@ -1,4 +1,5 @@
 # Roadmap
+- [x] Pulihkan angka dashboard melalui ringkasan jumlah tanpa membuka data pribadi; kegagalan tidak menjadi nol, cache dibersihkan saat berganti akun. Dashboard publik/login/refresh dan coba lagi serta delapan halaman layanan terverifikasi; data asli tidak diubah.
 - [x] Ganti token perangkat Fonnte melalui formulir aman; token baru tersimpan, belum diuji pengiriman.
 - [x] Cocokkan Excel UPDATE_DATA_TR_2026_1.xlsx dengan unit komersial NPP yang sudah ada; 11 nama berubah, seluruh 2.479 unit dan nilai lainnya tetap, Detail TRI DARMAYANTI terverifikasi (3 komersial + D0229).
 - [x] Hapus seluruh unit Kagum sesuai pilihan pengguna dan Excel: 47 unit yang ada di data aktif dihapus melalui versi baru, tersisa 2.428 unit; seluruh nilai unit lainnya tetap, A/33 HILYATI MANAN tetap. Pencarian Kagum/B/06 kosong dan Detail A/33 terverifikasi; total sumber setelah penghapusan 96.233000336985065110, tidak dipaksa 100. Versi lama tersimpan.

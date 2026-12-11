@@ -84,7 +84,7 @@ export default function PelayananPaket() {
   const [dateFilter, setDateFilter] = useState<DateFilterType>("all");
 
   // Use server-side paginated hook
-  const { data: packagesResult, isLoading } = usePackagesPaginated(
+  const { data: packagesResult, isLoading, isError: loadError, refetch: reloadData } = usePackagesPaginated(
     currentPage,
     itemsPerPage,
     searchValue,
@@ -256,6 +256,10 @@ export default function PelayananPaket() {
   return (
     <MainLayout>
       <div className="space-y-6">
+        {loadError && <div role="status" className="rounded-lg border p-4 text-sm">
+          Data belum berhasil dimuat. Ini bukan berarti data terhapus.{' '}
+          <button className="text-primary underline" onClick={() => reloadData()}>Muat Ulang Data</button>
+        </div>}
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
             <Package className="w-8 h-8 text-primary" />

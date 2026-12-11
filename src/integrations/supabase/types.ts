@@ -4060,6 +4060,18 @@ export type Database = {
         }
         Returns: string
       }
+      public_dashboard_counts: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          access_cards: number
+          active_penghuni: number
+          commercial_tenants: number
+          parking_subscriptions: number
+          total_keluhan: number
+          total_units: number
+          total_work_orders: number
+        }[]
+      }
       public_dashboard_settings: {
         Args: Record<PropertyKey, never>
         Returns: {

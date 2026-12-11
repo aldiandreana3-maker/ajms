@@ -17,17 +17,11 @@ export function useDashboardSettings() {
     queryKey: ["dashboard-settings"],
     retry: 1,
     staleTime: 60_000,
-    placeholderData: [] as DashboardSetting[],
     queryFn: async (): Promise<DashboardSetting[]> => {
-      try {
         const { data, error } = await supabase.rpc("public_dashboard_settings");
 
         if (error) throw error;
         return data || [];
-      } catch (e) {
-        console.warn("dashboard settings failed", e);
-        return [];
-      }
     },
   });
 }

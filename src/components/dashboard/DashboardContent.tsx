@@ -37,9 +37,9 @@ interface EditDialogState {
 }
 
 export function DashboardContent({ onOpenKepenghunian }: DashboardContentProps) {
-  const { data: stats } = useDashboardStats();
+  const { data: stats, isError: statsError, isFetching: statsFetching, refetch: refetchStats } = useDashboardStats();
   const { data: settings } = useDashboardSettings();
-  const { data: newsData, isLoading: newsLoading } = usePublishedNews();
+  const { data: newsData, isLoading: newsLoading, isError: newsError, refetch: refetchNews } = usePublishedNews();
   const { user, isSuperAdmin, isLimitedAccess } = useAuth();
   const navigate = useNavigate();
   const { data: myUpdate } = useMyPenghuniUpdate();
@@ -67,24 +67,25 @@ export function DashboardContent({ onOpenKepenghunian }: DashboardContentProps) 
   };
 
   // RED category stats (auto from actual data)
+  const statValue = (value: number | undefined) => value === undefined ? "—" : value.toString();
   const redCategoryStats = [
     { 
       title: "Total Unit", 
-      value: (stats?.totalUnits || 0).toString(), 
+      value: statValue(stats?.totalUnits),
       icon: Building2, 
       variant: "primary" as const,
       settingKey: "total_units",
     },
     { 
       title: "Penghuni Aktif", 
-      value: (stats?.activePenghuni || 0).toString(), 
+      value: statValue(stats?.activePenghuni),
       icon: Users, 
       variant: "accent" as const,
       settingKey: "penghuni_aktif",
     },
     { 
       title: "Daftar Komersil", 
-      value: (stats?.commercialTenants || 0).toString(), 
+      value: statValue(stats?.commercialTenants),
       icon: Store, 
       variant: "info" as const,
       settingKey: "data_komersil",
@@ -93,10 +94,10 @@ export function DashboardContent({ onOpenKepenghunian }: DashboardContentProps) 
 
   // BLUE category stats (from actual data - user accumulated)
   const blueCategoryStats = [
-    { title: "Kartu Akses", value: stats?.accessCards?.toString() || "0", icon: CreditCard, variant: "default" as const, linkTo: "/kepenghunian/kartu-akses" },
-    { title: "Total Keluhan", value: stats?.totalKeluhan?.toString() || "0", icon: MessageSquareWarning, variant: "warning" as const, linkTo: "/kepenghunian/keluhan" },
-    { title: "Work Order", value: stats?.totalWorkOrders?.toString() || "0", icon: Wrench, variant: "default" as const, linkTo: "/kepenghunian/work-order" },
-    { title: "Abonemen Parkir", value: stats?.parkingSubscriptions?.toString() || "0", icon: Car, variant: "accent" as const, linkTo: "/kepenghunian/abonemen-parkir" },
+    { title: "Kartu Akses", value: statValue(stats?.accessCards), icon: CreditCard, variant: "default" as const, linkTo: "/kepenghunian/kartu-akses" },
+    { title: "Total Keluhan", value: statValue(stats?.totalKeluhan), icon: MessageSquareWarning, variant: "warning" as const, linkTo: "/kepenghunian/keluhan" },
+    { title: "Work Order", value: statValue(stats?.totalWorkOrders), icon: Wrench, variant: "default" as const, linkTo: "/kepenghunian/work-order" },
+    { title: "Abonemen Parkir", value: statValue(stats?.parkingSubscriptions), icon: Car, variant: "accent" as const, linkTo: "/kepenghunian/abonemen-parkir" },
   ];
 
   const formattedNews = newsData?.map((n, index) => ({
@@ -150,6 +151,12 @@ export function DashboardContent({ onOpenKepenghunian }: DashboardContentProps) 
       <StorageWarning />
 
       {/* Stats Grid - RED Category (hidden for penghuni/agent) */}
+      {(statsError || (!stats && statsFetching)) && (
+        <div role="status" className="flex items-center justify-between gap-3 rounded-lg border p-3 text-sm">
+          <span>{statsError ? "Ringkasan belum berhasil dimuat. Ini bukan berarti data terhapus." : "Memuat ringkasan data…"}</span>
+          {statsError && <button className="text-primary underline" onClick={() => refetchStats()}>Coba Lagi</button>}
+        </div>
+      )}
       {!isLimitedAccess && (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {redCategoryStats.map((stat, index) => (
@@ -179,7 +186,11 @@ export function DashboardContent({ onOpenKepenghunian }: DashboardContentProps) 
       <ServiceGrid />
 
       {/* News Slider */}
-      {newsLoading ? (
+      {newsError ? (
+        <div role="status" className="rounded-lg border p-4 text-sm">
+          Berita belum berhasil dimuat. <button className="text-primary underline" onClick={() => refetchNews()}>Muat Ulang Berita</button>
+        </div>
+      ) : newsLoading ? (
         <div className="flex justify-center py-8">
           <Loader2 className="w-6 h-6 animate-spin text-primary" />
         </div>

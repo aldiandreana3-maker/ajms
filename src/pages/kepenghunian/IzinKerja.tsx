@@ -51,7 +51,7 @@ export default function IzinKerja() {
   const { getFeaturePermission, isAuthenticated, isAdmin, isSuperAdmin } = usePermissions();
   const permission = getFeaturePermission("izin-kerja");
 
-  const { data: permits, isLoading } = useWorkPermits();
+  const { data: permits, isLoading, isError: loadError, refetch: reloadData } = useWorkPermits();
   const createMutation = useCreateWorkPermit();
   const updateStatusMutation = useUpdateWorkPermitStatus();
   const deleteMutation = useDeleteWorkPermit();
@@ -207,6 +207,10 @@ export default function IzinKerja() {
   return (
     <MainLayout>
       <div className="space-y-6">
+        {loadError && <div role="status" className="rounded-lg border p-4 text-sm">
+          Data belum berhasil dimuat. Ini bukan berarti data terhapus.{' '}
+          <button className="text-primary underline" onClick={() => reloadData()}>Muat Ulang Data</button>
+        </div>}
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
             <Button

@@ -43,9 +43,7 @@ export function usePublishedNews() {
     queryKey: ["published-news"],
     retry: 1,
     staleTime: 60_000,
-    placeholderData: [] as News[],
     queryFn: async (): Promise<News[]> => {
-      try {
         const { data, error } = await supabase
           .from("news")
           .select("*")
@@ -55,10 +53,6 @@ export function usePublishedNews() {
 
         if (error) throw error;
         return (data as News[]) || [];
-      } catch (e) {
-        console.warn("published news failed", e);
-        return [];
-      }
     },
   });
 }

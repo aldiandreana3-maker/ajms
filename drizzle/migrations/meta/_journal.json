@@ -43,6 +43,13 @@
       "when": 1795825916002,
       "tag": "0005_wa_blast_operator_access",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796972490945,
+      "tag": "0006_public_dashboard_counts",
+      "breakpoints": true
     }
   ]
 }

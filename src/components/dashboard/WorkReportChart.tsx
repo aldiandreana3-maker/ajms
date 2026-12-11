@@ -21,9 +21,11 @@ const COLORS = [
 
 function useWorkReportData() {
   const today = format(new Date(), "yyyy-MM-dd");
+  const { user, isStaff, isLoading } = useAuth();
 
   return useQuery({
-    queryKey: ["work-report-chart", today],
+    queryKey: ["work-report-chart", today, user?.id],
+    enabled: !isLoading && isStaff,
     queryFn: async () => {
       // Use HEAD/count queries to avoid fetching all rows (packages has 12k+ rows)
       const [
@@ -52,6 +54,10 @@ function useWorkReportData() {
         supabase.from("work_permits").select("id", { count: "exact", head: true }).eq("status", "approved"),
       ]);
 
+      for (const result of [keluhanTotal, keluhanDone, inspectionTotal, inspectionDone, hkTotal, hkDone, securityTotal, packageTotal, packageDone, workOrderTotal, workOrderDone]) {
+        if (result.error) throw result.error;
+      }
+
       return [
         { name: "Tenant Relation", done: keluhanDone.count || 0, total: keluhanTotal.count || 0 },
         { name: "Engineering", done: inspectionDone.count || 0, total: inspectionTotal.count || 0 },
@@ -68,7 +74,7 @@ export function WorkReportChart() {
   const { isAdmin, isSuperAdmin, role } = useAuth();
   const navigate = useNavigate();
   const isStaff = isAdmin || isSuperAdmin || (role && role.startsWith("staff"));
-  const { data, isLoading } = useWorkReportData();
+  const { data, isLoading, isError, refetch } = useWorkReportData();
 
   const chartData = useMemo(() => {
     if (!data) return [];
@@ -83,6 +89,12 @@ export function WorkReportChart() {
   }, [data]);
 
   if (!isStaff) return null;
+
+  if (isError) return (
+    <Card><CardContent className="p-4 text-sm">
+      Laporan kerja belum berhasil dimuat. <button className="text-primary underline" onClick={() => refetch()}>Muat Ulang Laporan</button>
+    </CardContent></Card>
+  );
 
   if (isLoading) {
     return (

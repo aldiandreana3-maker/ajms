@@ -45,7 +45,7 @@ export default function KeluarMasukBarang() {
   const { getFeaturePermission, isAuthenticated, isAdmin, isSuperAdmin } = usePermissions();
   const permission = getFeaturePermission("keluar-masuk-barang");
 
-  const { data: movements, isLoading } = useGoodsMovement();
+  const { data: movements, isLoading, isError: loadError, refetch: reloadData } = useGoodsMovement();
   const createMutation = useCreateGoodsMovement();
   const deleteMutation = useDeleteGoodsMovement();
   const { uploadFile, uploading } = useFileUpload({ folder: "keluar-masuk-barang" });
@@ -236,6 +236,10 @@ export default function KeluarMasukBarang() {
   return (
     <MainLayout>
       <div className="space-y-6">
+        {loadError && <div role="status" className="rounded-lg border p-4 text-sm">
+          Data belum berhasil dimuat. Ini bukan berarti data terhapus.{' '}
+          <button className="text-primary underline" onClick={() => reloadData()}>Muat Ulang Data</button>
+        </div>}
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
             <Button

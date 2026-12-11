@@ -98,7 +98,7 @@ const workOrderExportColumns = [
 export default function WorkOrder() {
   const navigate = useNavigate();
   const { user, isStaff } = useAuth();
-  const { data: workOrders, isLoading } = useWorkOrders();
+  const { data: workOrders, isLoading, isError: loadError, refetch: reloadData } = useWorkOrders();
   const { units } = useUnits();
   const createWorkOrder = useCreateWorkOrder();
   const updateStatus = useUpdateWorkOrderStatus();
@@ -202,6 +202,10 @@ export default function WorkOrder() {
   return (
     <MainLayout>
       <div className="space-y-6">
+        {loadError && <div role="status" className="rounded-lg border p-4 text-sm">
+          Data belum berhasil dimuat. Ini bukan berarti data terhapus.{' '}
+          <button className="text-primary underline" onClick={() => reloadData()}>Muat Ulang Data</button>
+        </div>}
         {/* Header */}
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-4">
