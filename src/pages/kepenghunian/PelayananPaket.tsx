@@ -1,3 +1,7 @@
+import { fetchAllRows } from "@/lib/fetchAllRows";
+import { exportToExcel } from "@/lib/exportExcel";
+import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
 import { useState } from "react";
 import { MainLayout } from "@/components/layout/MainLayout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -38,10 +42,10 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Package, Plus, Trash2, Printer, ChevronDown, ShieldAlert } from "lucide-react";
+import { Package, Plus, Trash2, Printer, ChevronDown, ShieldAlert, Download } from "lucide-react";
 import { format } from "date-fns";
 import { id } from "date-fns/locale";
-import { usePackagesPaginated, useCreatePackage, useUpdatePackageStatus, useDeletePackage, useCleanupOldPackages, DateFilterType } from "@/hooks/usePackages";
+import { usePackagesPaginated, useCreatePackage, useUpdatePackageStatus, useDeletePackage, useCleanupOldPackages, getDateRange, DateFilterType } from "@/hooks/usePackages";
 import { useAuth } from "@/contexts/AuthContext";
 import { DataFilterBar } from "@/components/shared/DataFilterBar";
 import { TablePagination } from "@/components/shared/TablePagination";
@@ -90,6 +94,26 @@ export default function PelayananPaket() {
     searchValue,
     dateFilter
   );
+
+  const [exporting, setExporting] = useState(false);
+  const handleExport = async () => {
+    setExporting(true);
+    try {
+      let query = supabase.from("packages").select("*, recorded_by_profile:profiles!packages_recorded_by_fkey(full_name), picked_up_by_profile:profiles!packages_picked_up_by_fkey(full_name)").order("created_at", { ascending: false });
+      const range = getDateRange(dateFilter);
+      if (range) query = query.gte("created_at", range.start.toISOString()).lte("created_at", range.end.toISOString());
+      if (searchValue.trim()) {
+        const term = `%${searchValue.trim()}%`;
+        query = query.or(`owner_name.ilike.${term},unit_number.ilike.${term},courier.ilike.${term},item_type.ilike.${term}`);
+      }
+      const { data } = await fetchAllRows(query);
+      await exportToExcel({ filename: `Penerimaan_Paket_${format(new Date(), "yyyy-MM-dd")}`, sheetName: "Penerimaan Paket", service: true,
+        data: data.map((r: any) => ({ ...r, recorded_by_name: r.recorded_by_name || r.recorded_by_profile?.full_name || "", picked_up_by_name: r.picked_up_by_name || r.picked_up_by_profile?.full_name || "" })),
+        columns: [{ header: "Nomor Unit", key: "unit_number" }, { header: "Nama Pemilik", key: "owner_name", width: 28 }, { header: "Nomor Telepon", key: "phone", width: 22 }, { header: "Jenis Barang", key: "item_type" }, { header: "Kurir", key: "courier" }, { header: "Status", key: "status" }, { header: "Tanggal Penerimaan", key: "created_at", width: 25 }],
+      });
+    } catch { toast.error("Ekspor paket gagal; tidak ada file sebagian yang dibuat. Coba lagi."); }
+    finally { setExporting(false); }
+  };
 
   const packages = packagesResult?.data || [];
   const totalCount = packagesResult?.totalCount || 0;
@@ -268,6 +292,7 @@ export default function PelayananPaket() {
               <p className="text-muted-foreground">Kelola paket masuk untuk penghuni</p>
             </div>
           </div>
+          {canManage && <Button variant="outline" size="sm" onClick={handleExport} disabled={exporting || isLoading || loadError}><Download className="w-4 h-4 mr-2" />{exporting ? "Menyiapkan Excel..." : "Export Excel"}</Button>}
           {canDelete && (
             <Button
               variant="outline"

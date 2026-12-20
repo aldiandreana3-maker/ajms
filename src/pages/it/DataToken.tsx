@@ -228,6 +228,7 @@ export default function DataTokenPage() {
               variant="outline"
               onClick={() => {
                 const rows = filtered.map((t) => ({
+                  ...t,
                   unit_number: t.unit_number,
                   tower: t.tower,
                   floor: t.floor,

@@ -20,13 +20,12 @@ export function ExportExcelButton({
   label?: string;
   disabled?: boolean;
 }) {
-  const handle = () => {
+  const handle = async () => {
     if (!data || data.length === 0) {
       toast.error("Tidak ada data untuk diexport");
       return;
     }
-    exportToExcel({ filename, sheetName, data, columns });
-    toast.success("Export berhasil");
+    await exportToExcel({ filename, sheetName, data, columns });
   };
   return (
     <Button variant="outline" size="sm" onClick={handle} disabled={disabled}>

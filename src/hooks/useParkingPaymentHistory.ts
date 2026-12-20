@@ -1,3 +1,4 @@
+import { fetchAllRows } from "@/lib/fetchAllRows";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -29,12 +30,12 @@ export function useParkingPaymentHistory() {
   return useQuery({
     queryKey: ["parking-payment-history"],
     queryFn: async () => {
-      const { data, error } = await (supabase as any)
+      const { data, error } = await fetchAllRows((supabase as any)
         .from("parking_payment_history")
         .select("*")
         .order("period_year", { ascending: false })
         .order("period_month", { ascending: false })
-        .order("created_at", { ascending: false });
+        .order("created_at", { ascending: false }));
       if (error) throw error;
       return (data || []) as ParkingPaymentHistory[];
     },

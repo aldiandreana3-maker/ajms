@@ -24,7 +24,6 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { useNavigate } from "react-router-dom";
 import { format } from "date-fns";
 import { exportToExcel, parkingExportColumns } from "@/lib/exportExcel";
-import * as XLSXMod from "xlsx";
 import { PhotoCell } from "@/components/shared/PhotoActions";
 import { PhotoUpload } from "@/components/shared/PhotoUpload";
 import { NotesCell, ReceiptPhotoCell } from "@/components/shared/ParkingInlineCells";
@@ -60,7 +59,7 @@ export default function AbonemenParkir() {
   const { role } = useAuth();
   const permission = getFeaturePermission("abonemen-parkir");
   const { data: subscriptions, isLoading, isError: loadError, refetch: reloadData } = useParkingSubscriptions();
-  const { data: paymentHistory } = useParkingPaymentHistory();
+  const { data: paymentHistory, isError: historyError, isLoading: historyLoading } = useParkingPaymentHistory();
   const createMutation = useCreateParkingSubscription();
   const extendMutation = useExtendParkingSubscription();
   const cancelExtendMutation = useCancelExtensionParkingSubscription();
@@ -202,6 +201,7 @@ export default function AbonemenParkir() {
 
 
   const handleExport = () => {
+    if (historyError || historyLoading) { toast.error("Riwayat pembayaran belum berhasil dimuat. Coba lagi sebelum ekspor."); return; }
     if (!filteredData.length) return;
     const exportData = filteredData.map((sub) => ({
       ...sub,
@@ -218,6 +218,9 @@ export default function AbonemenParkir() {
       sheetName: "Abonemen Parkir",
       data: exportData,
       columns: parkingExportColumns,
+      service: true,
+      excluded: ["start_date", "end_date"],
+      extraSheets: [{ sheetName: "Riwayat Pembayaran", data: (paymentHistory || []).filter(h => filteredData.some(sub => sub.id === h.subscription_id)), columns: [], service: true }],
       
     });
   };
@@ -238,11 +241,7 @@ export default function AbonemenParkir() {
       "Bukti URL": h.payment_proof_url || "-",
       "Catatan": h.notes || "-",
     }));
-    const ws = XLSXMod.utils.json_to_sheet(data);
-    ws["!cols"] = [{ wch: 12 }, { wch: 22 }, { wch: 14 }, { wch: 18 }, { wch: 14 }, { wch: 12 }, { wch: 14 }, { wch: 12 }, { wch: 40 }, { wch: 30 }];
-    const wb = XLSXMod.utils.book_new();
-    XLSXMod.utils.book_append_sheet(wb, ws, label.substring(0, 31));
-    XLSXMod.writeFile(wb, `Abonemen_Parkir_${key}.xlsx`);
+    void exportToExcel({ filename: `Abonemen_Parkir_${key}`, sheetName: label.substring(0, 31), data: items, columns: [], service: true });
   };
 
   const handleUnverify = async (id: string) => {

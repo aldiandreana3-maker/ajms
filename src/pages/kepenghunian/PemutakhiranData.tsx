@@ -1,3 +1,4 @@
+import { exportToExcel } from "@/lib/exportExcel";
 import { fetchAllRows } from "@/lib/fetchAllRows";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -148,40 +149,15 @@ export default function PemutakhiranData() {
         .select("*")
         .order("unit_number", { ascending: true }));
       if (error) throw error;
-      const rows = (data || []).map((r: any) => ({
-        "Nomor Unit": r.unit_number || "",
-        Tower: r.tower || "",
-        "Nama Lengkap": r.full_name || "",
-        "Status Kepenghunian": r.penghuni_status || "",
-        "Nama Pemilik/Agen": r.owner_agent_name || "",
-        "Lama Tinggal": r.lama_tinggal || "",
-        "No. WhatsApp/Telepon": r.phone || "",
-        Email: r.email || "",
-        "Kontak Darurat": r.emergency_name || "",
-        "No. Kontak Darurat": r.emergency_phone || "",
-        Hubungan: r.emergency_relation || "",
-        "Penghuni Khusus": (r.special_conditions || []).join(", "),
-        Lansia: r.lansia_name || "",
-        Balita: r.balita_name || "",
-        "Ibu Hamil": r.ibu_hamil_name || "",
-        "Kondisi Kesehatan": r.health_name || "",
-        "Catatan Kesehatan": r.health_note || "",
-        "Catatan Lainnya": r.other_condition_note || "",
-        Status: r.status === "sudah_diperbarui" ? "Sudah Diperbarui" : "Belum Diperbarui",
-        "Terakhir Diperbarui": r.last_updated_at || r.updated_at
-          ? new Date(r.last_updated_at || r.updated_at).toLocaleString("id-ID")
-          : "",
-        "Diperbarui Oleh": r.updated_by_name || "",
-      }));
-      if (rows.length === 0) {
-        toast({ title: "Tidak ada data", description: "Belum ada data untuk diekspor." });
-        return;
-      }
-      const ws = XLSX.utils.json_to_sheet(rows);
-      const wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, ws, "Pemutakhiran Data");
-      XLSX.writeFile(wb, `pemutakhiran-data-penghuni-${new Date().toISOString().slice(0, 10)}.xlsx`);
-      toast({ title: "Export berhasil", description: `${rows.length} data diekspor.` });
+      await exportToExcel({
+        filename: `pemutakhiran-data-penghuni-${new Date().toISOString().slice(0, 10)}`,
+        sheetName: "Pemutakhiran Data", data: (data || []).filter((r: any) => !searchTerm || [r.unit_number, r.full_name, r.phone].some(v => String(v || "").toLowerCase().includes(searchTerm.toLowerCase()))), service: true,
+        columns: [
+          { header: "Nomor Unit", key: "unit_number" }, { header: "Nama Lengkap", key: "full_name", width: 28 },
+          { header: "Nomor Telepon", key: "phone", width: 22 }, { header: "Email", key: "email", width: 28 },
+          { header: "Status Kepenghunian", key: "penghuni_status" },
+        ],
+      });
     } catch (e: any) {
       toast({ title: "Export gagal", description: e.message, variant: "destructive" });
     } finally {

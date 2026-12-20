@@ -1,10 +1,10 @@
+import { exportToExcel } from "@/lib/exportExcel";
 import { useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Download, Upload } from "lucide-react";
 import { ChartAccount } from "@/hooks/useChartOfAccounts";
 import { toast } from "sonner";
 import ExcelJS from "exceljs";
-import { saveAs } from "file-saver";
 
 const HEADERS = ["No", "Type", "Account Code", "Description", "Detail", "Up Level", "Map to Neraca", "Map to Cash Flow", "Pos Budget", "Sumber Dana"];
 
@@ -18,34 +18,9 @@ export function CoaImportExport({ accounts, onImport, isPending }: Props) {
   const fileRef = useRef<HTMLInputElement>(null);
 
   const handleExport = async () => {
-    const wb = new ExcelJS.Workbook();
-    const ws = wb.addWorksheet("COA");
-
-    ws.addRow(HEADERS);
-    const headerRow = ws.getRow(1);
-    headerRow.font = { bold: true };
-    headerRow.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFD9E1F2" } };
-
-    accounts.forEach((acc, i) => {
-      ws.addRow([
-        i + 1,
-        acc.account_type,
-        acc.account_code,
-        acc.account_name,
-        acc.is_detail ? "YES" : "NO",
-        acc.up_level || "",
-        acc.map_to_neraca || "",
-        acc.map_to_cash_flow || "",
-        acc.pos_budget || "",
-        acc.sumber_dana || "",
-      ]);
+    await exportToExcel({ filename: "Daftar_Akun_COA", sheetName: "COA", data: accounts.map((acc, i) => ({ ...acc, no: i + 1, is_detail: acc.is_detail ? "YES" : "NO" })),
+      columns: ["no", "account_type", "account_code", "account_name", "is_detail", "up_level", "map_to_neraca", "map_to_cash_flow", "pos_budget", "sumber_dana"].map((key, i) => ({ key, header: HEADERS[i], width: 22 })),
     });
-
-    ws.columns.forEach((col) => { col.width = 22; });
-
-    const buf = await wb.xlsx.writeBuffer();
-    saveAs(new Blob([buf]), "Daftar_Akun_COA.xlsx");
-    toast.success("Export berhasil");
   };
 
   const handleImport = async (e: React.ChangeEvent<HTMLInputElement>) => {

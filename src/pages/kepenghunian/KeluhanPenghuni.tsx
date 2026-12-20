@@ -106,6 +106,7 @@ export default function KeluhanPenghuni() {
       sheetName: "Keluhan Penghuni",
       data: exportData,
       columns: keluhanExportColumns,
+      service: true,
       
     });
   };

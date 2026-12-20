@@ -1,3 +1,5 @@
+import { exportToExcel } from "@/lib/exportExcel";
+import { fetchAllRows } from "@/lib/fetchAllRows";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -9,7 +11,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { ArrowLeft, Plus, Trash2, Edit, Search, ShieldAlert, Store } from "lucide-react";
+import { ArrowLeft, Plus, Trash2, Edit, Search, ShieldAlert, Store, Download } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
@@ -54,10 +56,10 @@ export default function DataKomersil() {
   const { data: tenants = [], isLoading } = useQuery({
     queryKey: ["commercial_tenants"],
     queryFn: async () => {
-      const { data, error } = await supabase
+      const { data, error } = await fetchAllRows(supabase
         .from("commercial_tenants")
-        .select("*")
-        .order("created_at", { ascending: false });
+        .select("*, units:unit_id(unit_number)")
+        .order("created_at", { ascending: false }));
       if (error) throw error;
       return data as CommercialTenant[];
     },
@@ -166,6 +168,7 @@ export default function DataKomersil() {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between gap-4">
             <CardTitle>Daftar Tenant Komersil ({filtered.length})</CardTitle>
+            <Button variant="outline" size="sm" disabled={isLoading} onClick={() => exportToExcel({ filename: "Data_Komersil", sheetName: "Data Komersil", data: filtered, columns: [{ header: "Nama Bisnis", key: "business_name" }, { header: "Nama Pemilik", key: "owner_name" }, { header: "Nomor Telepon", key: "phone", width: 22 }], service: true })}><Download className="w-4 h-4 mr-2" />Export Excel</Button>
             <Button onClick={openAdd} size="sm">
               <Plus className="w-4 h-4 mr-2" /> Tambah
             </Button>

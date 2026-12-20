@@ -1,3 +1,4 @@
+import { fetchAllRows } from "@/lib/fetchAllRows";
 import { useState, useRef } from "react";
 import { MainLayout } from "@/components/layout/MainLayout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -138,37 +139,21 @@ export default function DataPenghuni() {
   };
 
   const handleExport = async () => {
-    // Fetch ALL data for export (bypass pagination)
-    let allData: any[] = [];
-    let page = 0;
-    const batchSize = 1000;
-    while (true) {
-      let query = supabase
-        .from("penghuni")
-        .select(`*, units:unit_id(unit_number, area_sqm, type)`)
-        .order("full_name", { ascending: true })
-        .range(page * batchSize, (page + 1) * batchSize - 1);
-      
-      if (debouncedSearch.trim()) {
-        const searchTerm = `%${debouncedSearch.trim()}%`;
-        query = query.or(
-          `full_name.ilike.${searchTerm},phone.ilike.${searchTerm},email.ilike.${searchTerm},ktp_number.ilike.${searchTerm},unit_number.ilike.${searchTerm}`
-        );
-      }
-
-      const { data, error } = await query;
-      if (error) { toast.error("Gagal mengambil data export"); return; }
-      if (!data || data.length === 0) break;
-      allData = [...allData, ...data];
-      if (data.length < batchSize) break;
-      page++;
+    let query = supabase.from("penghuni").select("*, units:unit_id(unit_number, area_sqm, type)").order("full_name", { ascending: true });
+    if (debouncedSearch.trim()) {
+      const term = `%${debouncedSearch.trim()}%`;
+      query = query.or(`full_name.ilike.${term},phone.ilike.${term},email.ilike.${term},ktp_number.ilike.${term},unit_number.ilike.${term}`);
     }
+    let allData: any[];
+    try { allData = (await fetchAllRows(query)).data; }
+    catch { toast.error("Gagal mengambil seluruh data; file tidak dibuat. Coba lagi."); return; }
 
     if (allData.length === 0) {
       toast.error("Tidak ada data untuk diekspor");
       return;
     }
     const exportData = allData.map((p: any) => ({
+      ...p,
       unit_number: p.unit_number || p.units?.unit_number || "-",
       area_sqm: p.units?.area_sqm ? `${p.units.area_sqm}` : "-",
       full_name: p.full_name,
@@ -176,13 +161,13 @@ export default function DataPenghuni() {
       email: p.email || "-",
       ktp_number: p.ktp_number || "-",
     }));
-    exportToExcel({
+    await exportToExcel({
       filename: "Data_Penghuni",
       sheetName: "Data Penghuni",
       data: exportData,
       columns: penghuniExportColumns,
     });
-    toast.success(`${allData.length} data berhasil diekspor`);
+
   };
 
   const handleImport = (e: React.ChangeEvent<HTMLInputElement>) => {

@@ -1,3 +1,4 @@
+import { fetchAllRows } from "@/lib/fetchAllRows";
 import { MainLayout } from "@/components/layout/MainLayout";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -43,24 +44,11 @@ export default function Tagihan() {
   const handleExportPaid = async () => {
     setExporting(true);
     try {
-      const all: any[] = [];
-      const pageSize = 1000;
-      let from = 0;
-      while (true) {
-        const { data, error } = await supabase
-          .from("bills")
-          .select(`*, units:unit_id(unit_number), penghuni:penghuni_id(full_name)`)
-          .eq("payment_status", "paid")
-          .order("created_at", { ascending: false })
-          .range(from, from + pageSize - 1);
-        if (error) throw error;
-        if (!data || data.length === 0) break;
-        all.push(...data);
-        if (data.length < pageSize) break;
-        from += pageSize;
-      }
+      const { data: all } = await fetchAllRows(supabase.from("bills").select("*, units:unit_id(unit_number), penghuni:penghuni_id(full_name,phone)").eq("payment_status", "paid").order("created_at", { ascending: false }));
       if (all.length === 0) { toast.info("Tidak ada data lunas"); return; }
       const rows = all.map((b: any) => ({
+        ...b,
+        phone: b.penghuni?.phone || "",
         unit: b.units?.unit_number || b.unit_number || "-",
         penghuni: b.penghuni?.full_name || "-",
         periode: b.quarter_label,
@@ -72,7 +60,7 @@ export default function Tagihan() {
         tanggal_lunas: b.paid_at ? format(new Date(b.paid_at), "dd/MM/yyyy HH:mm") : "-",
         catatan: b.notes || "",
       }));
-      exportToExcel({
+      await exportToExcel({
         filename: `Tagihan_Lunas_${format(new Date(), "yyyyMMdd")}`,
         sheetName: "Tagihan Lunas",
         data: rows,

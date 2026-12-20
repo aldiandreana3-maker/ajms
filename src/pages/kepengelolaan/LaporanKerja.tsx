@@ -1,3 +1,5 @@
+import { fetchAllRows as readAllRows } from "@/lib/fetchAllRows";
+import { exportToExcel } from "@/lib/exportExcel";
 import { useState, useMemo, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { MainLayout } from "@/components/layout/MainLayout";
@@ -48,22 +50,8 @@ const TABLE_ORDER_MAP: Record<string, string> = {
 
 // Helper to fetch all rows from a table using batched pagination (bypasses 1000 row limit)
 async function fetchAllRows(table: string, orderCol: string) {
-  const PAGE_SIZE = 1000;
-  let allData: any[] = [];
-  let from = 0;
-  let hasMore = true;
-  while (hasMore) {
-    const { data, error } = await (supabase as any)
-      .from(table)
-      .select("*")
-      .order(orderCol, { ascending: false })
-      .range(from, from + PAGE_SIZE - 1);
-    if (error) throw error;
-    allData = allData.concat(data || []);
-    hasMore = (data?.length || 0) === PAGE_SIZE;
-    from += PAGE_SIZE;
-  }
-  return allData;
+  const { data } = await readAllRows((supabase as any).from(table).select("*").order(orderCol, { ascending: false }));
+  return data;
 }
 
 // Division name -> table name mapping for export
@@ -355,67 +343,18 @@ async function exportDivisionExcel(division: DivisionData) {
   const orderCol = TABLE_ORDER_MAP[table] || "created_at";
   const rawData = await fetchAllRows(table, orderCol);
   
-  const transformed = rawData.map(row => {
-    const newRow: Record<string, any> = {};
-    division.exportColumns.forEach(col => {
-      let val = row[col.key] ?? "-";
-      if (col.key.includes("created_at") || col.key.includes("patrol_time")) {
-        try { val = format(new Date(val), "dd/MM/yyyy HH:mm", { locale: localeId }); } catch {}
-      }
-      newRow[col.header] = val;
-    });
-    return newRow;
-  });
-  const ws = XLSX.utils.json_to_sheet(transformed);
-  ws["!cols"] = division.exportColumns.map(c => ({ wch: c.width || 15 }));
-  const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, ws, division.name.substring(0, 31));
-  XLSX.writeFile(wb, `Laporan_${division.name.replace(/\s+/g, "_")}.xlsx`);
+  await exportToExcel({ filename: `Laporan_${division.name.replace(/\s+/g, "_")}`, sheetName: division.name.substring(0, 31), data: rawData, columns: division.exportColumns, service: true });
 }
 
 async function exportAllExcel(divisions: DivisionData[]) {
-  const wb = XLSX.utils.book_new();
-
-  // Summary sheet
-  const summary = divisions.map(d => ({
-    Divisi: d.name,
-    Total: d.total,
-    Selesai: d.done,
-    "Dalam Proses": d.inProgress,
-    Pending: d.pending,
-    "Persentase (%)": d.total > 0 ? Math.round((d.done / d.total) * 100) : 0,
+  const allRawData = await Promise.all(divisions.map(div => {
+    const table = DIVISION_TABLE_MAP[div.name];
+    return table ? fetchAllRows(table, TABLE_ORDER_MAP[table] || "created_at") : Promise.resolve([]);
   }));
-  const summaryWs = XLSX.utils.json_to_sheet(summary);
-  summaryWs["!cols"] = [{ wch: 25 }, { wch: 10 }, { wch: 10 }, { wch: 15 }, { wch: 10 }, { wch: 15 }];
-  XLSX.utils.book_append_sheet(wb, summaryWs, "Ringkasan");
-
-  // Per-division sheets - fetch all data in parallel
-  const allRawData = await Promise.all(
-    divisions.map(div => {
-      const table = DIVISION_TABLE_MAP[div.name];
-      if (!table) return Promise.resolve([]);
-      return fetchAllRows(table, TABLE_ORDER_MAP[table] || "created_at");
-    })
-  );
-
-  divisions.forEach((div, idx) => {
-    const data = allRawData[idx].map(row => {
-      const newRow: Record<string, any> = {};
-      div.exportColumns.forEach(col => {
-        let val = row[col.key] ?? "-";
-        if (col.key.includes("created_at") || col.key.includes("patrol_time")) {
-          try { val = format(new Date(val), "dd/MM/yyyy HH:mm", { locale: localeId }); } catch {}
-        }
-        newRow[col.header] = val;
-      });
-      return newRow;
-    });
-    const ws = XLSX.utils.json_to_sheet(data);
-    ws["!cols"] = div.exportColumns.map(c => ({ wch: c.width || 15 }));
-    XLSX.utils.book_append_sheet(wb, ws, div.name.substring(0, 31));
+  await exportToExcel({ filename: `Laporan_Kerja_Semua_Divisi_${format(new Date(), "yyyyMMdd")}`, sheetName: "Ringkasan", columns: [],
+    data: divisions.map(d => ({ Divisi: d.name, Total: d.total, Selesai: d.done, "Dalam Proses": d.inProgress, Pending: d.pending, "Persentase (%)": d.total ? Math.round(d.done / d.total * 100) : 0 })),
+    extraSheets: divisions.map((div, i) => ({ sheetName: div.name.substring(0, 31), data: allRawData[i], columns: div.exportColumns, service: true })),
   });
-
-  XLSX.writeFile(wb, `Laporan_Kerja_Semua_Divisi_${format(new Date(), "yyyyMMdd")}.xlsx`);
 }
 
 function exportPowerPoint(divisions: DivisionData[]) {

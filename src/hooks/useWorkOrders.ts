@@ -43,7 +43,7 @@ export function useWorkOrders() {
         .select(`
           *,
           units (unit_number),
-          keluhan (subject, penghuni_name)
+          keluhan (subject, penghuni_name, phone, photo_url)
         `)
         .order("created_at", { ascending: false }));
 

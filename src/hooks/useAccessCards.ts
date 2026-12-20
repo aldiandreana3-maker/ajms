@@ -50,7 +50,7 @@ export function useAccessCards() {
         .from("access_cards")
         .select(`
           *,
-          penghuni:penghuni_id(full_name),
+          penghuni:penghuni_id(full_name, phone),
           units:unit_id(unit_number)
         `)
         .order("created_at", { ascending: false }));

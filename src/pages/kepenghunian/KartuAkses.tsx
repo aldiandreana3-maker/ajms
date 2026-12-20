@@ -112,6 +112,8 @@ export default function KartuAkses() {
       sheetName: "Kartu Akses",
       data: exportData,
       columns: accessCardExportColumns,
+      service: true,
+      excluded: ["status"],
       
     });
   };

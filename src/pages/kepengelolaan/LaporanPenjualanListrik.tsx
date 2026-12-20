@@ -49,6 +49,7 @@ export default function LaporanPenjualanListrik() {
 
   const handleExportExcel = () => {
     const rows = filteredTx.map((t) => ({
+      ...t,
       tanggal: format(parseISO(t.transaction_date), "dd/MM/yyyy HH:mm"),
       unit: t.unit_number,
       penghuni: t.penghuni_name || "-",

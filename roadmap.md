@@ -1,4 +1,5 @@
 # Roadmap
+- [x] Lengkapi ekspor Excel dengan seluruh baris sesuai filter/hak akses, unit/nama/telepon, gambar tertanam dan daftar dokumentasi gagal; ekspor paket, riwayat parkir, pemutakhiran, sepeda, komersial, meter air, token, laporan/akuntansi dan WA dilengkapi. Sembilan layanan, tujuh menu tambahan, laporan WA dan tombol unduh ponsel diuji dengan data uji; satu keluhan nyata dengan foto dan telepon berhasil. 17 tes lulus; sumber privat tidak dibuka publik, catatan operasional tidak diubah.
 - [x] Pulihkan angka dashboard melalui ringkasan jumlah tanpa membuka data pribadi; kegagalan tidak menjadi nol, cache dibersihkan saat berganti akun. Dashboard publik/login/refresh dan coba lagi serta delapan halaman layanan terverifikasi; data asli tidak diubah.
 - [x] Ganti token perangkat Fonnte melalui formulir aman; token baru tersimpan, belum diuji pengiriman.
 - [x] Cocokkan Excel UPDATE_DATA_TR_2026_1.xlsx dengan unit komersial NPP yang sudah ada; 11 nama berubah, seluruh 2.479 unit dan nilai lainnya tetap, Detail TRI DARMAYANTI terverifikasi (3 komersial + D0229).

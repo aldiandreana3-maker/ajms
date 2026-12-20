@@ -97,7 +97,7 @@ export default function DataSepeda() {
   const handleExport = async () => {
     setExporting(true);
     try {
-      await exportBicyclesToExcel(bicycles);
+      await exportBicyclesToExcel(filtered);
     } finally {
       setExporting(false);
     }

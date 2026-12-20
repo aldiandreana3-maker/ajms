@@ -1,3 +1,5 @@
+import { createExportWorkbook } from "@/lib/exportExcel";
+import { fetchAllRows } from "@/lib/fetchAllRows";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { MainLayout } from "@/components/layout/MainLayout";
@@ -22,7 +24,7 @@ function useProfiles() {
   return useQuery({
     queryKey: ["all-profiles-for-hrd"],
     queryFn: async () => {
-      const { data, error } = await supabase.from("profiles").select("id, full_name, email");
+      const { data, error } = await fetchAllRows(supabase.from("profiles").select("id, full_name, email"));
       if (error) throw error;
       return data;
     },
@@ -85,7 +87,9 @@ export default function RekapKaryawan() {
         };
       });
 
-      const wb = new ExcelJS.Workbook();
+      const { workbook: wb } = await createExportWorkbook({ filename: "Absensi", sheetName: "Detail Absensi", columns: [],
+        data: monthAtt.map(r => ({ ...r, nama_karyawan: getName(r.user_id) })),
+      });
       const ws = wb.addWorksheet(`Absensi ${monthStr}-${yearStr}`);
 
       // Header rows
@@ -137,7 +141,7 @@ export default function RekapKaryawan() {
       link.href = url;
       link.download = `Rekap-Absensi-${yearStr}-${monthStr}.xlsx`;
       link.click();
-      URL.revokeObjectURL(url);
+      setTimeout(() => URL.revokeObjectURL(url), 30_000);
 
       toast({ title: "Berhasil", description: "Rekap absensi bulanan berhasil di-export" });
     } catch (e: any) {

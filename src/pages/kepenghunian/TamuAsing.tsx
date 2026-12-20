@@ -97,6 +97,7 @@ export default function TamuAsing() {
       sheetName: "Tamu Asing",
       data: exportData,
       columns: foreignGuestExportColumns,
+      service: true,
       
     });
   };

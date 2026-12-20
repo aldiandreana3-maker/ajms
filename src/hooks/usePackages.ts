@@ -1,3 +1,4 @@
+import { fetchAllRows } from "@/lib/fetchAllRows";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
@@ -42,7 +43,7 @@ export interface PaginatedPackagesResult {
 }
 
 // Helper function to get date range based on filter
-function getDateRange(dateFilter: DateFilterType): { start: Date; end: Date } | null {
+export function getDateRange(dateFilter: DateFilterType): { start: Date; end: Date } | null {
   if (dateFilter === "all") return null;
 
   const now = new Date();
@@ -123,19 +124,19 @@ export function usePackagesPaginated(
   });
 }
 
-// Keep old hook for backward compatibility (limited to 1000)
+// Full authorized dataset for legacy consumers.
 export function usePackages() {
   return useQuery({
     queryKey: ["packages"],
     queryFn: async () => {
-      const { data, error } = await supabase
+      const { data, error } = await fetchAllRows(supabase
         .from("packages")
         .select(`
           *,
           recorded_by_profile:profiles!packages_recorded_by_fkey(full_name),
           picked_up_by_profile:profiles!packages_picked_up_by_fkey(full_name)
         `)
-        .order("created_at", { ascending: false });
+        .order("created_at", { ascending: false }));
 
       if (error) throw error;
       

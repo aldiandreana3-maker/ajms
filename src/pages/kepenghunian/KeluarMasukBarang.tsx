@@ -99,6 +99,7 @@ export default function KeluarMasukBarang() {
       sheetName: "Keluar Masuk Barang",
       data: exportData,
       columns: goodsMovementExportColumns,
+      service: true,
       
     });
   };

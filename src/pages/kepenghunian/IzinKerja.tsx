@@ -107,6 +107,7 @@ export default function IzinKerja() {
       sheetName: "Izin Kerja",
       data: exportData,
       columns: workPermitExportColumns,
+      service: true,
       
     });
   };

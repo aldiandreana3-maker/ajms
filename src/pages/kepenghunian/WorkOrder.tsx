@@ -151,6 +151,9 @@ export default function WorkOrder() {
 
   const handleExport = () => {
     const exportData = filteredData.map((order) => ({
+      ...order,
+      penghuni_name: order.keluhan?.penghuni_name || "",
+      phone: (order.keluhan as any)?.phone || "",
       created_at: order.created_at
         ? new Date(order.created_at).toLocaleDateString("id-ID")
         : "-",
@@ -169,6 +172,7 @@ export default function WorkOrder() {
       sheetName: "Work Orders",
       data: exportData,
       columns: workOrderExportColumns,
+      service: true,
     });
   };
 

@@ -1,3 +1,4 @@
+import { fetchAllRows } from "@/lib/fetchAllRows";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
@@ -60,22 +61,8 @@ export function useDataTokens() {
   const query = useQuery({
     queryKey: ["data-tokens"],
     queryFn: async (): Promise<DataToken[]> => {
-      const all: DataToken[] = [];
-      let from = 0;
-      const size = 1000;
-      while (true) {
-        const { data, error } = await supabase
-          .from("data_tokens" as any)
-          .select("*")
-          .order("unit_number", { ascending: true })
-          .range(from, from + size - 1);
-        if (error) throw error;
-        const rows = (data || []) as unknown as DataToken[];
-        all.push(...rows);
-        if (rows.length < size) break;
-        from += size;
-      }
-      return all;
+      const { data } = await fetchAllRows(supabase.from("data_tokens" as any).select("*").order("unit_number", { ascending: true }));
+      return data as unknown as DataToken[];
     },
   });
 

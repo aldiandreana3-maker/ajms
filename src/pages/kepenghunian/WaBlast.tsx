@@ -1,3 +1,4 @@
+import { exportToExcel } from "@/lib/exportExcel";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
@@ -498,16 +499,10 @@ export default function WaBlast() {
       toast.error("Tidak ada data untuk diunduh");
       return;
     }
-    const ws = XLSX.utils.json_to_sheet(rows);
-    ws["!cols"] = [{ wch: 5 }, { wch: 22 }, { wch: 10 }, { wch: 16 }, { wch: 16 }, { wch: 40 }];
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, "Laporan WA Blast");
     const ts = new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-");
-    const fname = mode === "failed"
-      ? `wa-blast-gagal-${ts}.xlsx`
-      : `wa-blast-laporan-${ts}.xlsx`;
-    XLSX.writeFile(wb, fname);
-    toast.success(`Laporan diunduh (${rows.length} baris)`);
+    void exportToExcel({ filename: mode === "failed" ? `wa-blast-gagal-${ts}` : `wa-blast-laporan-${ts}`, sheetName: "Laporan WA Blast", columns: [],
+      data: rows.map(r => ({ ...r, "Template Pesan": runPayload?.message || message, media_url: runPayload?.mediaUrl || mediaUrl || "", "Nama Lampiran": runPayload?.mediaName || mediaName || "" })),
+    });
   };
 
   // ---- Preview spintax variants ----
